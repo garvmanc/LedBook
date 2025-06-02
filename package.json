@@ -1,0 +1,22 @@
+{
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "start": "npm start -w backend",
+    "dev": "npm run dev -w frontend",
+    "build": "npm run build -w frontend",
+    "test": "npm test -w backend",
+    "seed": "npm run seed -w backend",
+    "setup": "node backend/scripts/setup.js",
+    "local": "npm run setup && npm run build && node backend/scripts/local.js",
+    "browser": "node backend/tests/browser.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3"
+  }
+}
