@@ -33,3 +33,18 @@ export const expenses = [
   "Repairs and maintenance",
   "Miscellaneous",
 ];
+export const types = [
+  "Sales",
+  "Purchases",
+  "Receipts",
+  "Payments",
+  "Expenses",
+  "Credit Notes",
+  "Debit Notes",
+  "Stock Adjustments",
+];
+export const customerSide = (k) =>
+  ["Sales", "Credit Notes", "Receipts"].includes(k);
+export const invoice = (k) => ["Sales", "Purchases"].includes(k);
+export const note = (k) => ["Credit Notes", "Debit Notes"].includes(k);
+export const payment = (k) => ["Receipts", "Payments"].includes(k);
