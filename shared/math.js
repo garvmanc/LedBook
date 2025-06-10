@@ -48,3 +48,24 @@ export const customerSide = (k) =>
 export const invoice = (k) => ["Sales", "Purchases"].includes(k);
 export const note = (k) => ["Credit Notes", "Debit Notes"].includes(k);
 export const payment = (k) => ["Receipts", "Payments"].includes(k);
+export const sum = (rows, key) => rows.reduce((a, b) => a + (b[key] || 0), 0);
+export function money(s) {
+  const v = String(s || 0);
+  check(
+    /^\d{1,10}(\.\d{1,2})?$/.test(v),
+    "Use a positive amount with up to two decimal places",
+  );
+  const [whole, fraction = ""] = v.split(".");
+  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+}
+export function ratio(value, n, d) {
+  check(
+    [value, n, d].every(Number.isSafeInteger) && d > 0,
+    "Invalid precision",
+  );
+  const result = Number(
+    (BigInt(value) * BigInt(n) * 2n + BigInt(d)) / (2n * BigInt(d)),
+  );
+  check(Number.isSafeInteger(result), "Value too large");
+  return result;
+}
