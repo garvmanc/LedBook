@@ -69,3 +69,30 @@ export function ratio(value, n, d) {
   check(Number.isSafeInteger(result), "Value too large");
   return result;
 }
+export function line(item, inclusive, local) {
+  const qty = Number(item.qty),
+    gst = money(item.tax);
+  check(
+    Number.isSafeInteger(qty) && qty > 0 && qty <= 1000000 && gst <= 10000,
+    "Check quantity (whole units) and GST rate",
+  );
+  const gross = money(item.price) * qty,
+    discount = money(item.discount);
+  check(gross >= discount && gross < 1e12, "Check discount or line value");
+  const net = gross - discount;
+  const base = inclusive ? ratio(net, 10000, 10000 + gst) : net;
+  const taxValue = inclusive ? net - base : ratio(base, gst, 10000);
+  const cgst = local ? Math.floor(taxValue / 2) : 0;
+  return {
+    ...item,
+    qty,
+    gross,
+    discountValue: discount,
+    base,
+    cgst,
+    sgst: local ? taxValue - cgst : 0,
+    igst: local ? 0 : taxValue,
+    taxValue,
+    total: base + taxValue,
+  };
+}
