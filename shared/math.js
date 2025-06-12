@@ -96,3 +96,23 @@ export function line(item, inclusive, local) {
     total: base + taxValue,
   };
 }
+export function totals(items, round) {
+  const result = Object.fromEntries(
+    [
+      "gross",
+      "discountValue",
+      "base",
+      "cgst",
+      "sgst",
+      "igst",
+      "taxValue",
+      "total",
+    ].map((key) => [key, sum(items, key)]),
+  );
+  result.rounding = round
+    ? Math.round(result.total / 100) * 100 - result.total
+    : 0;
+  result.total += result.rounding;
+  check(result.total < 1e12, "Document too large");
+  return result;
+}
