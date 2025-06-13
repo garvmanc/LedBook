@@ -116,3 +116,16 @@ export function totals(items, round) {
   check(result.total < 1e12, "Document too large");
   return result;
 }
+export function balances(vouchers) {
+  const due = {},
+    cancelled = new Set(
+      vouchers.filter((v) => v.kind === "Reversal").map((v) => v.data.source),
+    );
+  for (const v of vouchers) {
+    if (cancelled.has(v.number)) continue;
+    if (invoice(v.kind)) due[v.number] = v.total - (v.data.paid || 0);
+    for (const [key, amount] of Object.entries(v.data.applied || {}))
+      due[key] -= amount;
+  }
+  return { due, cancelled };
+}
