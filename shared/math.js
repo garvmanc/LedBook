@@ -129,3 +129,9 @@ export function balances(vouchers) {
   }
   return { due, cancelled };
 }
+export function stockOf(vouchers) {
+  const map = {};
+  for (const v of vouchers)
+    for (const m of v.moves) map[m.id] = { qty: m.after, value: m.value };
+  return map;
+}
