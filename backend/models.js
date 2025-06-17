@@ -6,3 +6,16 @@ const define = (name, fields, indexes = []) => {
   for (const [key, options] of indexes) schema.index(key, options);
   return model(name, schema);
 };
+export const User = define("User", {
+  email: { type: String, unique: true },
+  name: String,
+  password: String,
+  version: { type: Number, default: 0 },
+  reset: String,
+  expires: Date,
+});
+export const Business = define("Business", {
+  owner: { ...tenant, unique: true },
+  profile: Object,
+  revision: { type: Number, default: 0 },
+});
