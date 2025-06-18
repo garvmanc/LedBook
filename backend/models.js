@@ -19,3 +19,8 @@ export const Business = define("Business", {
   profile: Object,
   revision: { type: Number, default: 0 },
 });
+export const Master = define(
+  "Master",
+  { owner: tenant, kind: String, code: String, data: Object },
+  [[{ owner: 1, kind: 1, code: 1 }, { unique: true }]],
+);
