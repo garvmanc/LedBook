@@ -24,3 +24,23 @@ export const Master = define(
   { owner: tenant, kind: String, code: String, data: Object },
   [[{ owner: 1, kind: 1, code: 1 }, { unique: true }]],
 );
+export const Voucher = define(
+  "Voucher",
+  {
+    owner: tenant,
+    kind: String,
+    date: String,
+    number: String,
+    data: Object,
+    journal: [Object],
+    moves: [Object],
+    party: String,
+    total: Number,
+    serial: Number,
+  },
+  [
+    [{ owner: 1, number: 1 }, { unique: true }],
+    [{ owner: 1, date: 1 }],
+    [{ owner: 1, serial: 1 }, { unique: true }],
+  ],
+);
