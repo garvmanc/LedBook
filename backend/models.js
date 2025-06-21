@@ -44,3 +44,13 @@ export const Voucher = define(
     [{ owner: 1, serial: 1 }, { unique: true }],
   ],
 );
+export const Audit = define(
+  "Audit",
+  { owner: tenant, key: String, action: String, target: String },
+  [[{ owner: 1, key: 1 }, { unique: true }]],
+);
+export const Counter = define(
+  "Counter",
+  { owner: tenant, series: String, value: Number },
+  [[{ owner: 1, series: 1 }, { unique: true }]],
+);
