@@ -16,3 +16,17 @@ const password = (s) => {
   );
   return bcrypt.hash(s, 12);
 };
+export async function protect(req, res, next) {
+  let token;
+  try {
+    token = jwt.verify(
+      (req.headers.authorization || "").slice(7),
+      env.JWT_SECRET,
+    );
+  } catch {
+    return res.sendStatus(401);
+  }
+  req.user = await User.findOne({ _id: token.id, version: token.version });
+  if (!req.user) return res.sendStatus(401);
+  next();
+}
