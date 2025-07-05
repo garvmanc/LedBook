@@ -45,3 +45,24 @@ app.use(
 );
 app.use("/api/auth", auth);
 app.use("/api", protect);
+const list = (owner, model) => model.find({ owner }).lean();
+const signature = (payload) =>
+  createHmac("sha256", env.JWT_SECRET)
+    .update(JSON.stringify(payload))
+    .digest("hex");
+async function snapshot(owner) {
+  const { profile, revision } = await Business.findOne({ owner });
+  const masters = await list(owner, Master);
+  const vouchers = await list(owner, Voucher).sort({ serial: 1 });
+  return { profile, revision, masters, vouchers };
+}
+app.get("/api/book", async (req, res) => {
+  const owner = req.user.id;
+  const data = await mongoose.connection.transaction(() => snapshot(owner));
+  res.json({
+    ...data,
+    user: req.user.name,
+    email: req.user.email,
+    audit: await list(owner, Audit).sort({ _id: -1 }).limit(100),
+  });
+});
