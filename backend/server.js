@@ -66,3 +66,12 @@ app.get("/api/book", async (req, res) => {
     audit: await list(owner, Audit).sort({ _id: -1 }).limit(100),
   });
 });
+app.get("/api/backup", async (req, res) => {
+  const owner = req.user.id;
+  const payload = await mongoose.connection.transaction(async () => ({
+    ...(await snapshot(owner)),
+    counters: await list(owner, Counter),
+    audit: await list(owner, Audit),
+  }));
+  res.json({ payload, signature: signature(payload) });
+});
