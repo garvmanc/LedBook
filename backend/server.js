@@ -75,3 +75,22 @@ app.get("/api/backup", async (req, res) => {
   }));
   res.json({ payload, signature: signature(payload) });
 });
+app.get("/api/records", async (req, res) => {
+  const { kind, page = 1, from = "", to = "9999" } = req.query;
+  check(
+    [kind, from, to].every((s) => typeof s === "string") &&
+      Number.isInteger(+page) &&
+      page > 0,
+    "Invalid query",
+  );
+  res.json(
+    await Voucher.find({
+      owner: req.user.id,
+      kind,
+      date: { $gte: from, $lte: to },
+    })
+      .sort({ serial: -1 })
+      .skip((page - 1) * 50)
+      .limit(50),
+  );
+});
