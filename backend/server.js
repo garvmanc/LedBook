@@ -94,3 +94,22 @@ app.get("/api/records", async (req, res) => {
       .limit(50),
   );
 });
+function clean(data, depth = 0) {
+  check(depth < 6, "Too deeply nested");
+  for (const [key, v] of Object.entries(data)) {
+    check(
+      !/[.$]/.test(key) &&
+        !["prototype", "__proto__", "constructor"].includes(key),
+      "Invalid key",
+    );
+    if (v && typeof v === "object") clean(v, depth + 1);
+    else
+      check(
+        typeof v === "boolean" ||
+          typeof v === "number" ||
+          (typeof v === "string" &&
+            v.length <= (key === "logo" ? 180000 : 3000)),
+        "Invalid field or field too long",
+      );
+  }
+}
