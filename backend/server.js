@@ -113,3 +113,174 @@ function clean(data, depth = 0) {
       );
   }
 }
+app.post("/api/book", async (req, res) => {
+  const owner = req.user.id,
+    { kind, data, id } = req.body,
+    key = req.get("Idempotency-Key");
+  check(
+    typeof kind === "string" &&
+      typeof data === "object" &&
+      data &&
+      /^[a-zA-Z0-9-]{12,80}$/.test(key || ""),
+    "Invalid request or missing operation key",
+  );
+  if (kind !== "Restore") {
+    clean(req.body);
+    check(kind !== "Opening funds", "Use setup to enter initial funds");
+    const flat = (obj) =>
+      obj &&
+      typeof obj === "object" &&
+      !Array.isArray(obj) &&
+      Object.values(obj).every((v) =>
+        ["string", "number", "boolean"].includes(typeof v),
+      );
+    if (kind === "Import")
+      check(Array.isArray(data) && data.every(flat), "Invalid import");
+    else if (
+      [
+        "Settings",
+        "Customers",
+        "Suppliers",
+        "Products",
+        "Categories",
+        "Units",
+      ].includes(kind)
+    )
+      check(flat(data), "Invalid profile");
+    else {
+      const { items, allocations, ...rest } = data;
+      check(
+        flat(rest) &&
+          (!items || (Array.isArray(items) && items.every(flat))) &&
+          (!allocations || flat(allocations)),
+        "Invalid voucher",
+      );
+    }
+  }
+  const result = await mongoose.connection.transaction(async () => {
+    // A write lock per business serializes stock checks, allocations and counters.
+    const business = await Business.findOneAndUpdate(
+      { owner },
+      { $inc: { revision: 1 } },
+      { new: true },
+    );
+    const previous = await Audit.findOne({ owner, key });
+    if (previous) return previous.target;
+    let target = kind;
+    if (kind === "Settings") {
+      validateParty(data);
+      check(
+        /^20\d\d$/.test(data.year) &&
+          +data.year <= fy(today()) &&
+          (!business.profile.year || data.year >= business.profile.year),
+        "Cannot reopen a closed year",
+      );
+      check(
+        /^[A-Z]{1,6}$/.test(data.prefix) &&
+          ![
+            "PUR",
+            "REC",
+            "PAY",
+            "EXP",
+            "CN",
+            "DN",
+            "ADJ",
+            "OP",
+            "REV",
+            "DR",
+            "AL",
+          ].includes(data.prefix),
+        "Use a distinct uppercase invoice prefix",
+      );
+      check(
+        data.gst === "Unregistered" ||
+          (data.gst === "Registered" && data.gstin),
+        "Registered businesses need GSTIN",
+      );
+      check(
+        !data.logo ||
+          /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(data.logo),
+        "Use a small PNG or JPEG",
+      );
+      check(money(data.rate) <= 10000, "Check default rate");
+      if (!business.profile.year)
+        await writeBook(
+          owner,
+          data,
+          { kind: "Opening funds", data },
+          req.user.name,
+        );
+      else
+        check(
+          money(data.openCash) === money(business.profile.openCash) &&
+            money(data.openBank) === money(business.profile.openBank),
+          "Opening funds locked",
+        );
+      business.profile = data;
+      await business.save();
+      if (data.ownerName?.trim())
+        await User.updateOne({ _id: owner }, { name: data.ownerName });
+    } else if (kind === "Restore") {
+      const { payload, signature: s } = data;
+      check(
+        payload &&
+          signature(payload) === s &&
+          !business.profile.year &&
+          !(await Voucher.exists({ owner })),
+        "Use an intact backup and a new, unconfigured business on this server",
+      );
+      const ids = new Map();
+      for (const m of payload.masters)
+        ids.set(m._id, String(new mongoose.Types.ObjectId()));
+      function remap(obj) {
+        if (typeof obj === "string") return ids.get(obj) || obj;
+        if (Array.isArray(obj)) return obj.map(remap);
+        if (obj && typeof obj === "object")
+          return Object.fromEntries(
+            Object.entries(obj).map(([k, v]) => [k, remap(v)]),
+          );
+        return obj;
+      }
+      for (const [model, rows] of [
+        [Master, payload.masters],
+        [Voucher, payload.vouchers],
+        [Audit, payload.audit],
+        [Counter, payload.counters],
+      ])
+        if (rows.length)
+          await model.insertMany(
+            rows.map((r) => ({
+              ...remap(r),
+              owner,
+              _id: ids.get(r._id) || new mongoose.Types.ObjectId(),
+            })),
+          );
+      business.profile = payload.profile;
+      await business.save();
+    } else {
+      check(business.profile.year, "Complete setup first");
+      if (kind === "Import") {
+        check(
+          Array.isArray(data) && data.length > 0 && data.length <= 200,
+          "Import 1–200 rows",
+        );
+        for (const row of data)
+          await writeBook(
+            owner,
+            business.profile,
+            { kind: "Products", data: row },
+            req.user.name,
+          );
+      } else
+        target = await writeBook(
+          owner,
+          business.profile,
+          req.body,
+          req.user.name,
+        );
+    }
+    await Audit.create({ owner, key, action: kind, target });
+    return target;
+  });
+  res.json({ target: result });
+});
