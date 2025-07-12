@@ -284,3 +284,37 @@ app.post("/api/book", async (req, res) => {
   });
   res.json({ target: result });
 });
+const dist = fileURLToPath(new URL("../frontend/dist", import.meta.url));
+app.use(express.static(dist));
+app.get("/{*rest}", (req, res) => res.sendFile(dist + "/index.html"));
+app.use((err, req, res, next) => {
+  const status = err.code === 11000 ? 409 : err.status || 400;
+  console.error(JSON.stringify({ error: err.name, status, code: err.code }));
+  res
+    .status(status)
+    .json({
+      error:
+        status === 409
+          ? "Duplicate code or reference"
+          : err.status === 400 && !err.type
+            ? err.message
+            : "Operation failed. Check fields and MongoDB replica set.",
+    });
+});
+export async function connect(uri = env.MONGO_URI, options) {
+  if (
+    !uri ||
+    !(env.JWT_SECRET?.length >= 32) ||
+    ["MAX_SALES", "MAX_CUSTOMERS"].some((k) => env[k] && !/^\d+$/.test(env[k]))
+  )
+    throw Error("Run npm run setup and check backend/.env");
+  await mongoose.connect(uri, options);
+  await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await connect();
+  const port = Number(env.PORT || 4100);
+  app.listen(port, "127.0.0.1", () =>
+    console.log("LedBook http://127.0.0.1:" + port),
+  );
+}
