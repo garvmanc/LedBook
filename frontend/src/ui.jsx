@@ -26,3 +26,18 @@ api.interceptors.response.use(
     throw Error(e.response?.data?.error || e.message);
   },
 );
+export const rupee = (x) =>
+  x == null
+    ? "—"
+    : (x / 100).toLocaleString("en-IN", { style: "currency", currency: "INR" });
+const financial =
+  "Sales Purchases Amount Discount Balance Debit Credit Total Value CGST SGST IGST ITC Taxable Due Price Cost".split(
+    " ",
+  );
+export function download(content, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content]));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
