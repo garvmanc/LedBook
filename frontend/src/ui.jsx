@@ -41,3 +41,12 @@ export function download(content, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+export async function workbook(rows) {
+  const Excel = (await import("exceljs")).default;
+  const book = new Excel.Workbook();
+  const sheet = book.addWorksheet("LedBook");
+  sheet.addRows(rows);
+  sheet.getRow(1).font = { bold: true };
+  sheet.columns.forEach((c) => (c.width = 22));
+  download(await book.xlsx.writeBuffer(), "LedBook.xlsx");
+}
