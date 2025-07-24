@@ -50,3 +50,66 @@ export async function workbook(rows) {
   sheet.columns.forEach((c) => (c.width = 22));
   download(await book.xlsx.writeBuffer(), "LedBook.xlsx");
 }
+export function Field({
+  label,
+  type = "text",
+  value,
+  set,
+  options,
+  disabled,
+  required,
+  autoFocus,
+}) {
+  const props = {
+    "aria-label": label,
+    disabled,
+    required,
+    autoFocus,
+    value: value ?? "",
+    onChange: (e) => set(e.target.value),
+  };
+  return (
+    <label>
+      {label}
+      {options ? (
+        <select {...props}>
+          <option value="">Select…</option>
+          {options.map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+      ) : type === "check" ? (
+        <input
+          type="checkbox"
+          disabled={disabled}
+          checked={!!value}
+          onChange={(e) => set(e.target.checked)}
+        />
+      ) : type === "area" ? (
+        <textarea {...props} />
+      ) : (
+        <input {...props} type={type} step="any" />
+      )}
+    </label>
+  );
+}
+export function Fields({ schema, data, patch, locked = [] }) {
+  return (
+    <div className="fields">
+      {Object.entries(schema).map(([key, spec]) => {
+        const [label, type = "text"] = Array.isArray(spec) ? spec : [spec];
+        return (
+          <Field
+            key={key}
+            label={label}
+            type={type}
+            options={Array.isArray(type) ? type : null}
+            value={data[key]}
+            set={(v) => patch({ [key]: v })}
+            disabled={locked.includes(key)}
+          />
+        );
+      })}
+    </div>
+  );
+}
