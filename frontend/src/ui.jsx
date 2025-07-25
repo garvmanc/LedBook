@@ -113,3 +113,74 @@ export function Fields({ schema, data, patch, locked = [] }) {
     </div>
   );
 }
+export function Picker({ label, items, value, choose }) {
+  const display = (m) => (m ? m.data.name + " · " + m.code : "");
+  const selected = display(items.find((m) => m._id === value));
+  const [q, set] = useState(selected),
+    [open, show] = useState(false);
+  useEffect(() => set(selected), [selected]);
+  const found = open
+    ? items
+        .filter(
+          (m) =>
+            !m.data.inactive &&
+            (q === selected ||
+              [display(m), m.data.sku, m.data.barcode, m.data.phone]
+                .join(" ")
+                .toLowerCase()
+                .includes(q.toLowerCase())),
+        )
+        .slice(0, 40)
+    : [];
+  function pick(m) {
+    choose(m);
+    set(display(m));
+    show(false);
+  }
+  return (
+    <div className="picker">
+      <label>
+        {label}
+        <input
+          value={q}
+          placeholder="Search name or code"
+          onFocus={(e) => {
+            show(true);
+            e.target.select();
+          }}
+          onBlur={() => {
+            show(false);
+            set(selected);
+          }}
+          onChange={(e) => {
+            set(e.target.value);
+            show(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (found.length) pick(found[0]);
+            }
+          }}
+        />
+      </label>
+      {open && (
+        <section>
+          {found.map((m) => (
+            <button
+              key={m._id}
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pick(m);
+              }}
+            >
+              {display(m)}
+            </button>
+          ))}
+          {!found.length && "No active matches"}
+        </section>
+      )}
+    </div>
+  );
+}
