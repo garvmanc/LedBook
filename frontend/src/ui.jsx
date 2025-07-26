@@ -184,3 +184,29 @@ export function Picker({ label, items, value, choose }) {
     </div>
   );
 }
+export function Dialog({ title, close, children, wide }) {
+  useEffect(() => {
+    function esc(e) {
+      if (e.key === "Escape") close();
+    }
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [close]);
+  return (
+    <div className="veil">
+      <div
+        className={"dialog " + (wide ? "wide" : "")}
+        role="dialog"
+        aria-label={title}
+      >
+        <header>
+          <h2>{title}</h2>
+          <button aria-label="Close" onClick={close}>
+            <X />
+          </button>
+        </header>
+        {children}
+      </div>
+    </div>
+  );
+}
