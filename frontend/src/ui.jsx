@@ -210,3 +210,177 @@ export function Dialog({ title, close, children, wide }) {
     </div>
   );
 }
+export function Table({ rows, title, onRow, compact = false, initial = "" }) {
+  const [printing, print] = useState(false);
+  useEffect(() => {
+    const before = () => flushSync(() => print(true));
+    const after = () => print(false);
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  }, []);
+  const style = React.useContext(DateStyle);
+  const [query, set] = useState(initial),
+    [column, col] = useState(""),
+    [sort, order] = useState([]),
+    [page, go] = useState(0);
+  const keys = Object.keys(rows[0] || {}).filter((k) => !k.startsWith("_"));
+  const filtered = rows.filter(
+    (r) =>
+      !query ||
+      (column ? [column] : keys).some((k) =>
+        String(r[k] ?? "")
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+      ),
+  );
+  const [k, dir] = sort;
+  if (k)
+    filtered.sort(
+      (a, b) =>
+        dir *
+        String(a[k] ?? "").localeCompare(String(b[k] ?? ""), "en", {
+          numeric: true,
+        }),
+    );
+  const last = Math.max(0, Math.ceil(filtered.length / 25) - 1),
+    p = Math.min(last, page);
+  const data = () => [
+    keys,
+    ...filtered.map((r) =>
+      keys.map((k) =>
+        financial.includes(k) && r[k] != null ? r[k] / 100 : (r[k] ?? ""),
+      ),
+    ),
+  ];
+  function csv() {
+    download(
+      "\ufeff" +
+        data()
+          .map((row) =>
+            row
+              .map(
+                (v) =>
+                  '"' +
+                  (typeof v === "string" && /^[=+@\-\t\r]/.test(v) ? "'" : "") +
+                  String(v).replaceAll('"', '""') +
+                  '"',
+              )
+              .join(","),
+          )
+          .join("\r\n"),
+      title + ".csv",
+    );
+  }
+  const render = (list) => (
+    <table>
+      <thead>
+        <tr>
+          {keys.map((key) => (
+            <th
+              className={financial.includes(key) ? "num" : ""}
+              key={key}
+              onClick={() => order([key, key === k ? -dir : 1])}
+            >
+              {key}
+              {key === k ? (dir > 0 ? " ↑" : " ↓") : ""}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((r, i) => (
+          <tr
+            tabIndex={onRow ? 0 : undefined}
+            key={i}
+            onKeyDown={(e) => e.key === "Enter" && onRow?.(r)}
+            onClick={() => onRow?.(r)}
+          >
+            {keys.map((key) => (
+              <td key={key} className={financial.includes(key) ? "num" : ""}>
+                {key === "Status" ? (
+                  <span className={"status " + r[key]}>{r[key]}</span>
+                ) : financial.includes(key) ? (
+                  rupee(r[key])
+                ) : style === "DD/MM/YYYY" &&
+                  ["Date", "Deadline"].includes(key) ? (
+                  r[key].split("-").reverse().join("/")
+                ) : r[key] || r[key] === 0 ? (
+                  r[key]
+                ) : (
+                  "—"
+                )}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+  return (
+    <article>
+      {title && <h3>{title}</h3>}
+      {!compact && (
+        <div className="tools">
+          <Search />
+          <input
+            placeholder="Filter records"
+            value={query}
+            onChange={(e) => {
+              set(e.target.value);
+              go(0);
+            }}
+          />
+          <select value={column} onChange={(e) => col(e.target.value)}>
+            <option value="">All columns</option>
+            {keys.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+          <i />
+          {!!rows.length && (
+            <>
+              <button onClick={csv}>CSV</button>
+              <button onClick={() => workbook(data())}>
+                <Download />
+                Excel
+              </button>
+              <button onClick={() => window.print()}>
+                <Printer />
+                PDF
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      <div className="scroll">
+        {filtered.length ? (
+          render(
+            compact
+              ? filtered.slice(0, 6)
+              : filtered.slice(p * 25, p * 25 + 25),
+          )
+        ) : (
+          <p className="empty">No records in this view</p>
+        )}
+      </div>
+      {!compact && (
+        <footer>
+          {filtered.length} records
+          <i />
+          <button disabled={!p} onClick={() => go(p - 1)}>
+            <ChevronLeft />
+          </button>
+          {p + 1} / {last + 1}
+          <button disabled={p === last} onClick={() => go(p + 1)}>
+            <ChevronRight />
+          </button>
+        </footer>
+      )}
+      {!compact && printing && <div className="paper">{render(filtered)}</div>}
+    </article>
+  );
+}
