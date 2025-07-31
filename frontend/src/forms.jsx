@@ -82,3 +82,18 @@ const products = {
   untracked: ["Disable stock tracking", "check"],
   inactive: ["Archive", "check"],
 };
+export const masters = [
+  "Customers",
+  "Suppliers",
+  "Products",
+  "Categories",
+  "Units",
+];
+export function Brand() {
+  return (
+    <strong className="brand">
+      <BookOpen />
+      LedBook
+    </strong>
+  );
+}
