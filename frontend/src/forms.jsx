@@ -97,3 +97,93 @@ export function Brand() {
     </strong>
   );
 }
+export function Auth({ enter }) {
+  const [mode, change] = useState("login"),
+    [d, set] = useState({}),
+    [msg, tell] = useState(""),
+    [busy, wait] = useState(false);
+  const labels = {
+    login: "Sign in",
+    register: "Create account",
+    forgot: "Email recovery code",
+    reset: "Reset password",
+  };
+  async function submit(e) {
+    e.preventDefault();
+    wait(true);
+    try {
+      const r = await api.post("/auth/" + mode, d);
+      if (r.token) {
+        sessionStorage.token = r.token;
+        enter();
+      } else {
+        change(mode === "forgot" ? "reset" : "login");
+        tell(
+          mode === "forgot"
+            ? "Check your inbox for a recovery code."
+            : "Password changed. Sign in again.",
+        );
+        set({});
+      }
+    } catch (e) {
+      tell(e.message);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <main className="center">
+      <article className="login">
+        <Brand />
+        <h1>{labels[mode]}</h1>
+        <form onSubmit={submit}>
+          <Fields
+            schema={{
+              ...(mode === "register"
+                ? {
+                    name: "Full name",
+                    business: "Business name",
+                    phone: "Phone",
+                  }
+                : {}),
+              ...(mode === "reset"
+                ? { token: "Recovery code" }
+                : { email: ["Email", "email"] }),
+              ...(mode === "forgot"
+                ? {}
+                : {
+                    password: [
+                      mode === "login"
+                        ? "Password"
+                        : "Password · 10+ characters",
+                      "password",
+                    ],
+                  }),
+            }}
+            data={d}
+            patch={(x) => set({ ...d, ...x })}
+          />
+          {msg && <p>{msg}</p>}
+          <button className="primary" disabled={busy}>
+            {labels[mode]}
+          </button>
+        </form>
+        {Object.keys(labels)
+          .filter((k) => k !== mode)
+          .map((k) => (
+            <button
+              className="link"
+              key={k}
+              onClick={() => {
+                change(k);
+                tell("");
+                set({});
+              }}
+            >
+              {labels[k]}
+            </button>
+          ))}
+      </article>
+    </main>
+  );
+}
