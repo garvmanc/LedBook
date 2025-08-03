@@ -187,3 +187,115 @@ export function Auth({ enter }) {
     </main>
   );
 }
+export function Settings({ db, save, logout }) {
+  const [d, set] = useState({
+      year: String(year),
+      ownerName: db.user,
+      ...db.profile,
+    }),
+    [password, pass] = useState({});
+  async function file(e, restore) {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      if (restore) {
+        if (confirm("Import this business into the empty account?"))
+          await save("Restore", JSON.parse(await f.text()));
+        return;
+      }
+      if (f.size > 130000) throw Error("Use a logo under 130 KB");
+      const reader = new FileReader();
+      reader.onload = () => set({ ...d, logo: reader.result });
+      reader.readAsDataURL(f);
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+  return (
+    <>
+      <article className="pad">
+        <h2>{db.profile.year ? "Business profile" : "Set up your business"}</h2>
+        <p>
+          INR · English · April to March. State codes use the first two digits
+          of a GSTIN, e.g. 09 for Uttar Pradesh.
+        </p>
+        <Fields
+          locked={db.profile.year ? ["openCash", "openBank"] : []}
+          schema={businessFields}
+          data={d}
+          patch={(x) => set({ ...d, ...x })}
+        />
+        <label>
+          Logo · PNG or JPEG
+          <input
+            type="file"
+            accept="image/png,image/jpeg"
+            onChange={(e) => file(e, false)}
+          />
+        </label>
+        <footer>
+          <button
+            className="primary"
+            onClick={() => {
+              if (
+                !db.profile.year ||
+                d.year === db.profile.year ||
+                confirm("Close prior years permanently for new postings?")
+              )
+                save("Settings", d);
+            }}
+          >
+            Save business
+          </button>
+          {db.profile.year ? (
+            <button
+              onClick={async () =>
+                download(
+                  JSON.stringify(await api.get("/backup")),
+                  "LedBook-backup.json",
+                )
+              }
+            >
+              Download backup
+            </button>
+          ) : (
+            <label>
+              Restore signed backup
+              <input
+                type="file"
+                accept=".json"
+                onChange={(e) => file(e, true)}
+              />
+            </label>
+          )}
+        </footer>
+      </article>
+      <article className="pad">
+        <h2>{db.email}</h2>
+        <Fields
+          schema={{
+            old: ["Current password", "password"],
+            password: ["New password", "password"],
+          }}
+          data={password}
+          patch={(x) => pass({ ...password, ...x })}
+        />
+        <footer>
+          <button
+            onClick={async () => {
+              try {
+                await api.post("/auth/password", password);
+                logout(true);
+              } catch (e) {
+                alert(e.message);
+              }
+            }}
+          >
+            Change password
+          </button>
+          <button onClick={() => logout()}>Log out</button>
+        </footer>
+      </article>
+    </>
+  );
+}
