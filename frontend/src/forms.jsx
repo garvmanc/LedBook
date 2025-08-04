@@ -299,3 +299,46 @@ export function Settings({ db, save, logout }) {
     </>
   );
 }
+export function MasterForm({ kind, db, record, save }) {
+  const [d, set] = useState(
+    record?.data || { state: db.profile.state, tax: db.profile.rate },
+  );
+  const schema =
+    kind === "Products"
+      ? { ...products }
+      : masters.slice(0, 2).includes(kind)
+        ? contacts
+        : { name: "Name", inactive: ["Archive", "check"] };
+  if (kind === "Products")
+    for (const [key, type] of [
+      ["unit", "Units"],
+      ["category", "Categories"],
+    ]) {
+      const options = db.masters
+        .filter((m) => m.kind === type && !m.data.inactive)
+        .map((m) => m.data.name);
+      if (options.length)
+        schema[key] = [
+          schema[key],
+          [...new Set([...options, ...(d[key] ? [d[key]] : [])])],
+        ];
+    }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        save(kind, d, record?._id);
+      }}
+    >
+      <Fields
+        schema={schema}
+        data={d}
+        patch={(x) => set({ ...d, ...x })}
+        locked={record ? ["opening"] : []}
+      />
+      <footer>
+        <button className="primary">Save record</button>
+      </footer>
+    </form>
+  );
+}
