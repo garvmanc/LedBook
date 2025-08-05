@@ -342,3 +342,47 @@ export function MasterForm({ kind, db, record, save }) {
     </form>
   );
 }
+export async function importProducts(file, save) {
+  try {
+    if (!file || file.size > 2000000) throw Error("Choose a file up to 2 MB");
+    let rows;
+    if (file.name.endsWith(".csv")) {
+      const { default: csv } = await import("papaparse");
+      const parsed = csv.parse(await file.text(), { skipEmptyLines: true });
+      if (parsed.errors.length) throw Error("Invalid CSV");
+      rows = parsed.data;
+    } else {
+      const { default: Excel } = await import("exceljs");
+      const book = new Excel.Workbook();
+      await book.xlsx.load(await file.arrayBuffer());
+      rows = book.worksheets[0]
+        .getSheetValues()
+        .slice(1)
+        .filter(Boolean)
+        .map((r) => r.slice(1));
+    }
+    const keys = Array.from(rows.shift(), (k) =>
+      String(k).toLowerCase().trim(),
+    );
+    if (!keys.includes("name") || keys.some((k) => !Object.hasOwn(products, k)))
+      throw Error(
+        "Use these headers as needed: " + Object.keys(products).join(", "),
+      );
+    if (confirm("Import " + rows.length + " products?"))
+      save(
+        "Import",
+        rows.map((row) =>
+          Object.fromEntries(
+            keys.map((k, i) => [
+              k,
+              ["inactive", "untracked", "service"].includes(k)
+                ? /^(true|1|yes)$/i.test(row[i])
+                : String(row[i] ?? ""),
+            ]),
+          ),
+        ),
+      );
+  } catch (e) {
+    alert(e.message);
+  }
+}
