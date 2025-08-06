@@ -386,3 +386,296 @@ export async function importProducts(file, save) {
     alert(e.message);
   }
 }
+const plusDays = (date, n) =>
+  new Date(Date.parse(date) + Math.min(3650, Math.max(0, +n || 0)) * 86400000)
+    .toISOString()
+    .slice(0, 10);
+export function Transaction({ kind, db, save, source, prefill }) {
+  const p = db.profile,
+    customer = customerSide(kind),
+    bill = invoice(kind) || note(kind),
+    expense = kind === "Expenses",
+    pay = payment(kind);
+  const date = +p.year === year ? today() : +p.year + 1 + "-03-31";
+  const [d, set] = useState({
+    date,
+    due: date,
+    place: p.state,
+    vendorState: p.state,
+    method: p.method || "Cash",
+    account: p.method && p.method !== "Cash" ? "Bank" : "Cash",
+    eligible: false,
+    items: [{ qty: "1" }],
+    tax: p.rate,
+    ...(source
+      ? {
+          items: source.data.items.map((i) => ({ ...i, qty: String(i.qty) })),
+          party: source.party,
+          inclusive: source.data.inclusive,
+          place: source.data.place,
+          billing: source.data.billing,
+          shipping: source.data.shipping,
+          ...(source.kind === "Draft" ? { fromDraft: source.number } : {}),
+        }
+      : {}),
+    ...prefill,
+  });
+  const patch = (x) =>
+    set((old) => ({
+      ...old,
+      ...x,
+      ...(x.date && invoice(kind)
+        ? { due: plusDays(x.date, contact?.days) }
+        : {}),
+    }));
+  const items = (type) => db.masters.filter((m) => m.kind === type);
+  const update = (index, x) =>
+    patch({ items: d.items.map((r, i) => (i === index ? { ...r, ...x } : r)) });
+  const contact = db.masters.find((m) => m._id === d.party)?.data;
+  const local =
+    (expense ? d.vendorState : customer ? p.state : contact?.state) === d.place;
+  let result,
+    preview = [],
+    error;
+  try {
+    if (bill || expense) {
+      preview = (
+        expense ? [{ qty: 1, price: d.amount, tax: d.tax }] : d.items
+      ).map((i) => line(i, d.inclusive, local));
+      result = totals(preview, d.round);
+      result.outstanding = result.total - money(d.received);
+    }
+  } catch (e) {
+    error = e.message;
+  }
+  const { due } = balances(db.vouchers);
+  const field = (key, label, type = "text") => (
+    <Field
+      {...{ label, type }}
+      value={d[key]}
+      set={(v) => patch({ [key]: v })}
+    />
+  );
+  return (
+    <div className="edit">
+      <div className="fields">
+        {field("date", "Posting date", "date")}
+        {(bill || pay) && (
+          <Picker
+            label={customer ? "Customer" : "Supplier"}
+            items={items(customer ? "Customers" : "Suppliers")}
+            value={d.party}
+            choose={(m) =>
+              patch({
+                party: m._id,
+                billing: m.data.billing || "",
+                shipping: m.data.shipping || "",
+                place: customer ? m.data.state : p.state,
+                due: plusDays(d.date || date, m.data.days),
+                allocations: {},
+              })
+            }
+          />
+        )}
+        {kind === "Stock Adjustments" && (
+          <>
+            <Picker
+              label="Product"
+              items={items("Products")}
+              value={d.product}
+              choose={(m) => patch({ product: m._id })}
+            />
+            {field("qty", "Quantity · signed", "number")}
+          </>
+        )}
+        {invoice(kind) && field("due", "Due date", "date")}
+        {kind === "Purchases" &&
+          field("supplierInvoice", "Supplier invoice no.")}
+        {field("reference", "Reference")}
+      </div>
+      <Fields
+        data={d}
+        patch={patch}
+        schema={{
+          ...(expense
+            ? {
+                category: ["Category", expenses],
+                vendor: "Vendor",
+                vendorState: ["Vendor state", states],
+                description: "Description",
+                tax: "GST %",
+              }
+            : {}),
+          ...(pay || expense ? { amount: "Amount ₹" } : {}),
+          ...(kind === "Sales"
+            ? { billing: "Billing address", shipping: "Shipping address" }
+            : {}),
+          ...(bill || expense
+            ? {
+                place: ["Place of supply", states],
+                inclusive: ["GST inclusive", "check"],
+                round: ["Round to rupee", "check"],
+                ...(!customer ? { eligible: ["Eligible ITC", "check"] } : {}),
+              }
+            : {}),
+        }}
+      />
+      {bill && (
+        <>
+          <h3>Line items</h3>
+          {d.items.map((row, i) => (
+            <div className="line" key={i}>
+              <Picker
+                label="Product or service"
+                items={items("Products")}
+                value={row.id}
+                choose={(m) =>
+                  update(i, {
+                    id: m._id,
+                    description: m.data.description || "",
+                    price: (customer ? m.data.price : m.data.cost) || "0",
+                    tax:
+                      customer && p.gst !== "Registered"
+                        ? "0"
+                        : m.data.tax || p.rate,
+                    exempt: false,
+                  })
+                }
+              />
+              {Object.entries({
+                qty: "Qty",
+                price: "Rate ₹",
+                discount: "Discount ₹",
+                tax: "GST %",
+              }).map(([key, label]) => (
+                <Field
+                  key={key}
+                  label={label}
+                  value={row[key]}
+                  set={(v) => update(i, { [key]: v })}
+                />
+              ))}
+              <b>{rupee(preview[i]?.total)}</b>
+              <button
+                aria-label="Remove"
+                disabled={d.items.length === 1}
+                onClick={() =>
+                  patch({ items: d.items.filter((_, j) => i !== j) })
+                }
+              >
+                <Trash2 />
+              </button>
+              <details>
+                <summary>
+                  {items("Products").find((m) => m._id === row.id)?.data.unit ||
+                    "Details"}{" "}
+                  ·{" "}
+                  {items("Products").find((m) => m._id === row.id)?.data.hsn ||
+                    "HSN"}{" "}
+                  · Base {rupee(preview[i]?.base)} · Tax{" "}
+                  {rupee(preview[i]?.taxValue)}
+                </summary>
+                <Fields
+                  schema={{
+                    description: "Description",
+                    exempt: ["Exempt · set GST to zero", "check"],
+                  }}
+                  data={row}
+                  patch={(x) => update(i, x)}
+                />
+              </details>
+            </div>
+          ))}
+          <button onClick={() => patch({ items: [...d.items, { qty: "1" }] })}>
+            <Plus />
+            Add line
+          </button>
+        </>
+      )}
+      {(pay || note(kind)) && d.party && (
+        <>
+          <h3>Allocate to open invoices</h3>
+          <p>Leave amounts blank to keep an advance or credit on account.</p>
+          <div className="fields">
+            {db.vouchers
+              .filter((v) => v.party === d.party && due[v.number] > 0)
+              .map((v) => (
+                <Field
+                  key={v.number}
+                  label={v.number + " · " + rupee(due[v.number])}
+                  value={d.allocations?.[v.number]}
+                  set={(x) =>
+                    patch({ allocations: { ...d.allocations, [v.number]: x } })
+                  }
+                />
+              ))}
+          </div>
+        </>
+      )}
+      <Fields
+        schema={{
+          ...(invoice(kind)
+            ? {
+                received: customer ? "Received ₹" : "Paid ₹",
+                terms: "Payment terms",
+              }
+            : {}),
+          ...(invoice(kind) || expense || pay
+            ? {
+                method: ["Method", methods],
+                account: ["Account", ["Cash", "Bank"]],
+              }
+            : {}),
+          notes: kind === "Stock Adjustments" ? "Reason" : "Notes",
+        }}
+        data={d}
+        patch={(x) =>
+          patch({
+            ...x,
+            ...(x.method
+              ? { account: x.method === "Cash" ? "Cash" : "Bank" }
+              : {}),
+          })
+        }
+      />
+      {error && <p>{error}</p>}
+      {result && (
+        <section className="summary">
+          {Object.entries({
+            gross: "Subtotal",
+            discountValue: "Discount",
+            base: "Taxable",
+            cgst: "CGST",
+            sgst: "SGST",
+            igst: "IGST",
+            rounding: "Round off",
+            total: "Total",
+            ...(invoice(kind) ? { outstanding: "Outstanding" } : {}),
+          }).map(([k, l]) => (
+            <span key={k}>
+              {l}
+              <b>{rupee(result[k])}</b>
+            </span>
+          ))}
+        </section>
+      )}
+      <footer>
+        {kind === "Sales" && !d.fromDraft && (
+          <button onClick={() => save(kind, { ...d, draft: true })}>
+            Save draft
+          </button>
+        )}
+        <i />
+        <button
+          className="primary"
+          onClick={() => {
+            if (confirm("Post this entry? Corrections require reversal."))
+              save(kind, d);
+          }}
+        >
+          Post {kind.toLowerCase()}
+        </button>
+      </footer>
+    </div>
+  );
+}
