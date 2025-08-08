@@ -1,0 +1,2 @@
+name,code,sku,barcode,category,brand,description,hsn,unit,cost,price,mrp,tax,opening,low,service,untracked,inactive
+USB Keyboard,KB01,KB-USB-01,,Peripherals,Demo,Wired keyboard,,pcs,340,475,599,18,4,2,false,false,false
