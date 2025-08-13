@@ -87,3 +87,122 @@ const icons = [
   Gear,
 ];
 const href = (k) => "/" + encodeURIComponent(k);
+function Dashboard({ book, open, edit }) {
+  const { tables, metrics, trend, register } = book;
+  return (
+    <>
+      <div className="metrics">
+        {Object.entries(metrics).map(([k, value], i) => (
+          <Link
+            key={k}
+            to={href(
+              [
+                "Sales",
+                "Purchases",
+                "Receivables",
+                "Payables",
+                "Cash book",
+                "Bank book",
+                "Profit & Loss",
+                "Stock Summary",
+                "GST Summary",
+              ][i],
+            )}
+          >
+            {k}
+            <ArrowUpRight />
+            <b>{rupee(value)}</b>
+          </Link>
+        ))}
+      </div>
+      <div className="grid">
+        <article>
+          <header>
+            <h3>Trading activity</h3>
+            <i />
+            <span className="blue">Sales</span>
+            <span className="green">Purchases</span>
+          </header>
+          {trend.length ? (
+            <ResponsiveContainer width="100%" height={215}>
+              <BarChart data={trend} margin={{ left: 16, right: 16, top: 12 }}>
+                <CartesianGrid stroke="var(--edge)" vertical={false} />
+                <XAxis dataKey="Month" tickLine={false} />
+                <YAxis
+                  tickFormatter={(x) =>
+                    new Intl.NumberFormat("en-IN", {
+                      notation: "compact",
+                    }).format(x / 100)
+                  }
+                  width={56}
+                />
+                <Tooltip
+                  formatter={rupee}
+                  contentStyle={{
+                    background: "var(--card)",
+                    border: "1px solid var(--edge)",
+                  }}
+                  cursor={{ fill: "var(--hover)" }}
+                />
+                <Bar dataKey="Sales" fill="#6185d9" maxBarSize={34} />
+                <Bar dataKey="Purchases" fill="#50a683" maxBarSize={34} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="empty">No sales or purchases in this period</p>
+          )}
+        </article>
+        <article>
+          <h3>Quick entry</h3>
+          {["Sales", "Purchases", "Receipts", "Payments", "Expenses"].map(
+            (k, i) => (
+              <button className="entry" key={k} onClick={() => edit(k)}>
+                {React.createElement(
+                  [FileText, Boxes, ArrowDownLeft, ArrowUpRight, Wallet][i],
+                )}
+                {
+                  [
+                    "Sales invoice",
+                    "Purchase bill",
+                    "Customer receipt",
+                    "Supplier payment",
+                    "Expense",
+                  ][i]
+                }
+                <i />
+                <ChevronRight />
+              </button>
+            ),
+          )}
+        </article>
+      </div>
+      <Table compact title="Recent transactions" rows={register} onRow={open} />
+      <div className="grid">
+        <Table
+          compact
+          title="Overdue invoices"
+          rows={tables["Overdue invoices"]}
+          onRow={open}
+        />
+        <Table
+          compact
+          title="Low stock"
+          rows={tables["Low Stock"].map(
+            ({ Product, Units, Threshold, _master }) => ({
+              Product,
+              Units,
+              Threshold,
+              _master,
+            }),
+          )}
+          onRow={open}
+        />
+      </div>
+      <Table
+        compact
+        title="Top sellers"
+        rows={[...tables["Product sales"]].sort((a, b) => b.Units - a.Units)}
+      />
+    </>
+  );
+}
