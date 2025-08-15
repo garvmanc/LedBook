@@ -1,0 +1,164 @@
+:root {
+  --bg: #101214;
+  --rail: #141619;
+  --card: #191c20;
+  --hover: #20242a;
+  --edge: #2c3138;
+  --fg: #e7e9ed;
+  --sub: #a1a9b5;
+  --accent: #5278d8;
+  --blue: #90afff;
+  --green: #69bc95;
+  color-scheme: dark;
+  font:
+    13px/1.5 "Inter Variable",
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.light {
+  --bg: #f5f6f8;
+  --rail: #fdfdfd;
+  --card: white;
+  --hover: #edf1f6;
+  --edge: #dae0e6;
+  --fg: #21252e;
+  --sub: #586477;
+  --blue: #365cb9;
+  --green: #247552;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+button,
+input,
+select,
+textarea,
+.button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  min-width: 0;
+  padding: 7px 10px;
+}
+input,
+textarea,
+select {
+  background: var(--rail);
+}
+input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+button,
+.button,
+a,
+summary,
+th,
+tr[tabindex] {
+  cursor: pointer;
+}
+button,
+.button,
+a,
+.brand,
+header,
+footer,
+.range,
+.tools,
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+button,
+.button {
+  justify-content: center;
+  font-weight: 500;
+  white-space: nowrap;
+}
+button:hover,
+.button:hover,
+a:hover,
+tr[tabindex]:hover {
+  background: var(--hover);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+a,
+.link {
+  color: var(--blue);
+  text-decoration: none;
+}
+button.link {
+  border: none;
+  margin: 4px auto;
+  font-size: 12px;
+}
+button.primary {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+button.primary:hover {
+  background: #456bc9;
+}
+button.danger,
+.Overdue,
+.Cancelled {
+  color: #de7979;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.7;
+  flex-shrink: 0;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 24px;
+  letter-spacing: -0.7px;
+  font-weight: 610;
+}
+h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+h3 {
+  font-size: 14px;
+  font-weight: 560;
+  padding: 16px;
+}
+p,
+.sub,
+summary {
+  color: var(--sub);
+  margin: 12px 0;
+}
+i {
+  flex: 1;
+}
+.center {
+  display: grid;
+  min-height: 100vh;
+  place-content: center;
+}
