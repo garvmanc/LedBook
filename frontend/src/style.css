@@ -162,3 +162,36 @@ i {
   min-height: 100vh;
   place-content: center;
 }
+.login {
+  width: min(380px, 94vw);
+  padding: 32px;
+}
+.brand {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+  font-weight: 650;
+}
+.brand svg {
+  color: var(--blue);
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.2;
+}
+.login h1 {
+  margin: 24px 0 12px;
+}
+.login .fields {
+  grid-template-columns: 1fr;
+}
+.login .primary {
+  width: 100%;
+  margin: 24px 0 12px;
+}
+.setup {
+  max-width: 940px;
+  margin: 32px auto;
+  padding: 16px;
+}
+.setup .brand {
+  margin-bottom: 20px;
+}
