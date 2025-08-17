@@ -195,3 +195,142 @@ i {
 .setup .brand {
   margin-bottom: 20px;
 }
+.app {
+  --width: 226px;
+}
+.mini {
+  --width: 62px;
+}
+aside {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--width);
+  background: var(--rail);
+  border-right: 1px solid var(--edge);
+  display: flex;
+  flex-direction: column;
+}
+aside .brand {
+  padding: 16px 20px;
+}
+.company {
+  padding: 9px 12px;
+  margin: 0 12px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  font-weight: 540;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+nav {
+  overflow: auto;
+  padding: 0 10px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+nav small {
+  display: block;
+  text-transform: uppercase;
+  font-size: 10px;
+  color: var(--sub);
+  font-weight: 580;
+  letter-spacing: 1px;
+  margin: 18px 10px 6px;
+}
+nav a {
+  padding: 7px 10px;
+  color: var(--sub);
+  gap: 12px;
+  border-radius: 5px;
+  margin: 1px 0;
+}
+nav a.active {
+  background: color-mix(in srgb, var(--accent) 17%, transparent);
+  color: var(--blue);
+  font-weight: 560;
+}
+nav a:hover {
+  color: var(--fg);
+}
+aside footer {
+  margin-top: auto;
+  padding: 10px;
+  border-top: 1px solid var(--edge);
+}
+aside button,
+.top button:first-child,
+.range button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--sub);
+  overflow: hidden;
+}
+.mini .brand {
+  font-size: 0;
+}
+.mini nav span,
+.mini .company,
+.mini small,
+.mini aside footer button:first-child {
+  display: none;
+}
+.app > main {
+  margin-left: var(--width);
+}
+.top {
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--rail);
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.top span,
+.top > svg,
+.range,
+.tools,
+footer,
+.summary span,
+.metrics a {
+  color: var(--sub);
+}
+.top .picker input {
+  width: clamp(160px, 20vw, 360px);
+}
+.content {
+  max-width: 1540px;
+  margin: auto;
+  padding: 24px 28px 60px;
+}
+.content > header {
+  margin-bottom: 16px;
+}
+.range {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 16px;
+  font-size: 12px;
+}
+.range button,
+.range input {
+  padding: 5px 8px;
+}
+article,
+.metrics,
+.reports {
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  min-width: 0;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.pad {
+  padding: 20px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
