@@ -334,3 +334,104 @@ article,
   display: grid;
   grid-template-columns: repeat(5, 1fr);
 }
+.metrics a {
+  display: block;
+  padding: 14px 16px;
+  border-right: 1px solid var(--edge);
+  border-bottom: 1px solid var(--edge);
+  font-size: 12px;
+}
+.metrics a:last-child {
+  grid-column: span 2;
+}
+.metrics svg {
+  float: right;
+  width: 14px;
+}
+.metrics b {
+  display: block;
+  font-size: clamp(15px, 1.4vw, 22px);
+  font-weight: 560;
+  letter-spacing: -0.6px;
+  color: var(--fg);
+  margin-top: 4px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr;
+  gap: 16px;
+}
+.grid header {
+  padding-right: 16px;
+  font-size: 12px;
+}
+.blue {
+  color: var(--blue);
+}
+.green,
+.Paid,
+.Active {
+  color: var(--green);
+}
+.entry {
+  border: none;
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  padding: 11px 16px;
+  width: 100%;
+}
+.entry svg {
+  color: var(--sub);
+}
+.recharts-wrapper {
+  font-size: 11px;
+}
+.recharts-cartesian-axis-tick text {
+  fill: var(--sub);
+}
+.scroll {
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+th,
+td {
+  white-space: nowrap;
+  padding: 10px 14px;
+  border-top: 1px solid var(--edge);
+}
+th {
+  font-size: 12px;
+  color: var(--sub);
+  font-weight: 510;
+  background: var(--hover);
+}
+.num {
+  text-align: right;
+}
+.status {
+  font-size: 12px;
+}
+.status:before {
+  content: "•";
+  margin-right: 5px;
+}
+.tools,
+article > footer {
+  padding: 12px 16px;
+  font-size: 12px;
+}
+article > footer {
+  border-top: 1px solid var(--edge);
+}
+article > footer button {
+  padding: 5px;
+}
+.empty {
+  padding: 40px;
+  text-align: center;
+}
+.reports,
