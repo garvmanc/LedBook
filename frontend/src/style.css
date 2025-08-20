@@ -435,3 +435,88 @@ article > footer button {
   text-align: center;
 }
 .reports,
+.fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.reports a {
+  justify-content: space-between;
+  color: var(--fg);
+  padding: 14px;
+  border: 1px solid var(--edge);
+}
+.fields {
+  gap: 12px 16px;
+  margin: 12px 0 18px;
+}
+label {
+  font-size: 12px;
+  color: var(--sub);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+label.button {
+  flex-direction: row;
+}
+label input,
+label select,
+textarea {
+  font-size: 13px;
+  width: 100%;
+}
+.veil {
+  position: fixed;
+  inset: 0;
+  background: #0009;
+  display: grid;
+  place-items: center;
+  z-index: 5;
+}
+.dialog {
+  width: min(760px, 96vw);
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  max-height: 94vh;
+  overflow: auto;
+  padding: 20px;
+}
+.wide {
+  width: min(1080px, 97vw);
+}
+.dialog > header {
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--edge);
+  margin-bottom: 16px;
+}
+.dialog footer,
+.pad footer {
+  margin-top: 16px;
+  padding: 12px 0;
+  justify-content: flex-end;
+}
+.picker {
+  position: relative;
+  min-width: 0;
+}
+.picker section {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 360px;
+  z-index: 4;
+  max-height: 200px;
+  overflow: auto;
+  background: var(--hover);
+  border: 1px solid var(--edge);
+  padding: 4px;
+}
+.picker button {
+  width: 100%;
+  justify-content: flex-start;
+}
