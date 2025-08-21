@@ -520,3 +520,71 @@ textarea {
   width: 100%;
   justify-content: flex-start;
 }
+.line {
+  display: grid;
+  grid-template-columns: 2.5fr 0.7fr 1fr 1fr 0.7fr 1.2fr auto;
+  gap: 8px;
+  align-items: end;
+  padding: 12px;
+  background: var(--rail);
+  margin-bottom: 8px;
+}
+.line b {
+  text-align: right;
+  padding: 8px;
+}
+.line details {
+  grid-column: 1/-1;
+}
+.line summary {
+  margin: 0;
+  font-size: 12px;
+}
+.edit h3 {
+  padding-left: 0;
+}
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 16px 0;
+  padding: 16px;
+  background: var(--hover);
+}
+.summary span {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.summary b {
+  display: block;
+  font-size: 13px;
+  color: var(--fg);
+  margin-top: 4px;
+}
+.document img {
+  max-width: 90px;
+  max-height: 72px;
+}
+.document td,
+.document th {
+  padding: 8px;
+  white-space: normal;
+}
+.sign {
+  text-align: right;
+  margin: 60px 0 16px;
+}
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--fg);
+  color: var(--bg);
+  padding: 12px 20px;
+  border-radius: 6px;
+  z-index: 9;
+}
+.paper {
+  display: none;
+}
