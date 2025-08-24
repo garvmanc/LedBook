@@ -652,3 +652,74 @@ textarea {
     overflow: auto;
   }
 }
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  :root,
+  body,
+  body.light {
+    --fg: black;
+    --sub: #333;
+    --bg: white;
+    --rail: white;
+    --card: white;
+    --hover: white;
+    --edge: #ccc;
+    color-scheme: light;
+    font-size: 10px;
+  }
+  .allocation,
+  aside,
+  .top,
+  button,
+  .button,
+  .tools,
+  footer,
+  .scroll,
+  .toast,
+  .range input,
+  body:has(.veil) .app > main,
+  .dialog:has(.document) > article,
+  .dialog:has(.document) > header {
+    display: none !important;
+  }
+  .app > main,
+  .content,
+  .veil,
+  .dialog,
+  article,
+  .document,
+  .paper {
+    display: block;
+    position: static;
+    overflow: visible;
+    max-height: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: white;
+  }
+  th,
+  td,
+  .document th,
+  .document td {
+    font-size: 9px;
+    padding: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  table {
+    table-layout: fixed;
+  }
+  tr,
+  .summary {
+    break-inside: avoid;
+  }
+  .summary b,
+  .summary span {
+    font-size: 10px;
+  }
+}
