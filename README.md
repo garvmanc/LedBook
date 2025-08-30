@@ -23,3 +23,28 @@ For a demo, keep the app open and run **npm run seed** in another terminal from 
 6. Click a master row for its history and edit/archive controls. Use Settings to download a signed JSON backup. Restore during setup of an empty new account using the same server secret. Test restoration separately. The file is signed, readable and sensitive. Protect it and retain backend/.env securely outside the project. The HTTP restore limit is 12 MB. For larger books use a tested MongoDB backup and restore process.
 7. Use Print / Save PDF or a report's PDF button and choose Save as PDF in the browser. Choose A4, disable browser headers and footers and select landscape or reduce scale for wide reports. CSV and XLSX exports use all filtered rows. Reports use transaction dates for flows and closing balances through the selected end date for stock and financial position.
 
+## Existing MongoDB and development
+
+Use a transaction-capable replica set. For your own local setup create a new empty data directory and run the following with its actual path.
+
+    mongod --dbpath PATH_TO_NEW_DIRECTORY --bind_ip 127.0.0.1 --replSet rs0
+    mongosh --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'127.0.0.1:27017'}]})"
+
+Run the second command in a separate terminal once. Then run npm run setup and configure backend/.env. npm run build compiles the client. npm start serves the compiled application and API using MONGO_URI. npm run dev starts a separate Vite development server on localhost:5173 with an API proxy to port 4100. Use npm start alongside it. npm run local always uses its own database regardless of MONGO_URI.
+
+- JWT_SECRET requires at least 32 characters. Rotation invalidates sessions and prior backup signatures.
+- PORT and ORIGIN control the Express listener and permitted browser origin. Adjust the Vite proxy if you change ports.
+- SMTP_URL and MAIL_FROM enable the emailed one-time password reset code, valid for 15 minutes. Use a TLS-enabled SMTP provider. No reset code is printed.
+- MAX_CUSTOMERS and MAX_SALES default to 0 for unlimited. Set 50 and 100 to try active customer and yearly posted sales caps. Cancellation does not replenish the invoice sequence. Reporting has no separate plan restrictions.
+- Local MongoDB has no database password. Use only on a trusted private machine. Other local processes can access it. Do not expose these ports publicly. A hosted deployment would require independent hardening, database access control, HTTPS, monitored backups and security review.
+
+## Design and API
+
+React, Router, Vite, Axios, Lucide, Inter, Recharts and custom CSS live in frontend. ExcelJS and Papa Parse load on demand. backend contains Express, Mongoose, bcrypt, JWT, request guards, models, posting services, scripts and tests. shared/math.js holds integer paise and tax logic used by the preview and server. shared/reports.js builds statements and summaries from server-posted records.
+
+POST /api/auth/register, login, forgot and reset use JSON. Send the returned token as Authorization Bearer for protected calls including POST /api/auth/password and logout. Sessions expire in eight hours. Logout invalidates existing tokens for that user. GET /api/book returns the current owner's snapshot. GET /api/records?kind=Sales&page=1&from=2026-04-01&to=2027-03-31 pages vouchers in groups of 50. GET /api/backup produces a signed archive. POST /api/book takes kind, data and optionally id, plus a unique Idempotency-Key header. Reuse the same key only to retry the same operation. The tests and seed show exact request examples.
+
+One owner identifies a business. Master types share an indexed collection. All document types share an immutable voucher collection with bounded journal and movement rows per document. Counters and audit records are separate. Owner scope comes from the verified token. A per-business revision write serializes posting within MongoDB transactions. Journal lines have equal debit and credit totals. For example, a credit sale debits receivables and credits sales and output GST. It also debits cost of goods and credits inventory. Collections debit cash or bank and credit receivables. Allocating an existing advance changes invoice matching without recording cash twice.
+
+Inventory uses pooled carrying value and quantity. Each inward purchase adds discounted cost including ineligible tax. Outflows consume a proportional share rounded to the nearest paise. The last unit clears residual value. Purchase return differences go to cost of goods. Sales returns use the current pool average or master cost for an empty pool. Positive adjustments use master cost. Stock dates must follow prior movements for that product.
+
