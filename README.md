@@ -48,3 +48,16 @@ One owner identifies a business. Master types share an indexed collection. All d
 
 Inventory uses pooled carrying value and quantity. Each inward purchase adds discounted cost including ineligible tax. Outflows consume a proportional share rounded to the nearest paise. The last unit clears residual value. Purchase return differences go to cost of goods. Sales returns use the current pool average or master cost for an empty pool. Positive adjustments use master cost. Stock dates must follow prior movements for that product.
 
+## Verification
+
+With a replica set available, run npm test. For launcher users set TEST_MONGO_URI to mongodb://127.0.0.1:27172/ledbook?replicaSet=ledbook while the launcher runs. For browser checks set MONGO_URI to the same address or configure the external replica set, run npm run build, npx playwright install chromium and npm run browser. CHROME_PATH can select an existing Chromium executable. Both suites create disposable timestamped databases and drop those databases after testing. Use a development database server.
+
+The API suite covers tenant isolation, backup import, weighted cost, concurrent retry, insufficient stock, taxes, invoice numbering, advances, returns, journals, stock adjustments, service items and more. The browser suite writes dashboard.png, entry.png and invoice.pdf to the project directory. It tests seeded and empty accounts. Sample outputs from validation are included under examples.
+
+## Scope and review points
+
+- GST and GSTR views are preparation and reconciliation summaries. No filing, certification, portal validation, GSTIN checksum or statutory completeness is implied. Ordinary domestic supplies compare seller state to the entered place of supply. A local line splits tax into CGST and SGST with an odd paise going to SGST. Interstate lines use IGST. Inclusive amounts are backed out per line. Review exemptions, rate changes, ITC, UTGST, special supplies, reverse charge, returns and invoice requirements independently. No e-invoices or e-way bills.
+- INR, English, April–March, one named bank plus cash, one stock pool and whole units. Date preference applies to table dates. Account groups are predefined. Credit limits are informational. No manual journals, payroll, multi-warehouse, serial tracking, role management or Hindi translation. Categories and units use names. Renaming a category does not cascade. Historical line snapshots stay fixed.
+- Return notes are independent entries. Check original quantities and prices manually. Ageing excludes unallocated advances. Gross and trend figures use discounted line bases before GST and invoice rounding. Stock and financial position are cumulative. Review negative bank balances and customer or supplier advances for financial statement reclassification.
+- The interface loads a full owner snapshot, and posting reads prior records. Client tables paginate, but large histories and embedded logos can increase memory and backup size. No large-volume benchmark, concurrency certification or external audit has been performed. Audit UI shows the latest 100 actions. Test trusted imports only.
+- Linux verification used Node 24, MongoDB 7.0.24 and headless Chromium. Native macOS/Windows installation, SMTP delivery, printer hardware and every report layout remain unverified.
