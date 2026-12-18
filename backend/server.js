@@ -314,7 +314,6 @@ export async function connect(uri = env.MONGO_URI, options) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await connect();
   const port = Number(env.PORT || 4100);
-  app.listen(port, "127.0.0.1", () =>
-    console.log("LedBook http://127.0.0.1:" + port),
-  );
-}
+  app.listen(port, "0.0.0.0", () =>
+  console.log("LedBook listening on port " + port),
+);
