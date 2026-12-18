@@ -317,3 +317,4 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   app.listen(port, "0.0.0.0", () =>
   console.log("LedBook listening on port " + port),
 );
+}
